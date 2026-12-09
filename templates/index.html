@@ -30,11 +30,14 @@
         <p>Every report helps make our campus better.</p>
         <button data-go="report">Report an issue →</button>
       </div>
-      <div class="profile">
-        <span class="avatar">RA</span>
-        <span><b>Rihan Al Zahin</b><small>Student account</small></span>
-        <span class="dots">•••</span>
-      </div>
+      <button type="button" class="profile" id="authBtn" aria-label="Switch or log in to account">
+        <span class="avatar" id="userAvatar">RA</span>
+        <span>
+          <b id="userName">Rihan Al Zahin</b>
+          <small id="userRole">Student account</small>
+        </span>
+        <span class="auth-tag" id="authActionLabel">Switch</span>
+      </button>
     </div>
   </aside>
 
@@ -363,6 +366,45 @@
   <div id="notifications" class="notifications hidden">
     <div class="notif-head"><b>Notifications</b><button class="link" id="markRead">Mark read</button></div>
     <div id="notifList"></div>
+  </div>
+
+  <div id="loginBackdrop" class="backdrop hidden">
+    <section class="modal panel" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+      <div class="modal-head">
+        <div>
+          <small>FIXORA ACCOUNT ACCESS</small>
+          <h2 id="loginModalTitle">Sign in to FIXORA</h2>
+        </div>
+        <button type="button" id="closeLoginModal" class="icon-btn" aria-label="Close login modal">✕</button>
+      </div>
+
+      <form class="form" id="loginForm">
+        <label for="loginRole">Account type <b>*</b></label>
+        <select id="loginRole" required>
+          <option value="Student">Student</option>
+          <option value="BUBT Authority">BUBT Authority</option>
+        </select>
+
+        <div class="form-row">
+          <div>
+            <label for="loginName">Full name <b>*</b></label>
+            <input id="loginName" required maxlength="80" placeholder="e.g. Rihan Al Zahin">
+          </div>
+          <div>
+            <label for="loginId">Student ID / Authority Role <b>*</b></label>
+            <input id="loginId" required maxlength="60" placeholder="e.g. CSE Intake 55">
+          </div>
+        </div>
+
+        <label for="loginDeptOrIntake">Department / Intake</label>
+        <input id="loginDeptOrIntake" maxlength="80" placeholder="e.g. BUBT CSE Intake 55">
+
+        <div class="form-actions">
+          <button type="button" class="secondary" id="logoutBtn">Sign out</button>
+          <button type="submit" class="primary">Save &amp; continue</button>
+        </div>
+      </form>
+    </section>
   </div>
 
   <script src="{{ url_for('static', filename='script.js') }}"></script>

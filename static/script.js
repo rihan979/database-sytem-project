@@ -1,54 +1,55 @@
 const STORAGE_KEY = "fixora_reports_v1";
 const NOTIF_KEY = "fixora_notifications_v1";
+const AUTH_KEY = "fixora_active_user_v1";
 
 const departments = [
   {
     name: "Facilities & Electrical",
     icon: "⚡",
     categories: ["Electrical", "Plumbing", "AC / Cooling", "Building Maintenance"],
-    contact: "facilities@university.edu",
+    contact: "facilities@bubt.edu.bd",
     description: "Repairs, utilities, electrical fixtures, and building maintenance."
   },
   {
     name: "IT & Network Services",
     icon: "🌐",
     categories: ["Wi-Fi / Network"],
-    contact: "it@university.edu",
+    contact: "it@bubt.edu.bd",
     description: "Campus Wi-Fi, network switches, and connectivity services."
   },
   {
     name: "Cleaning & Environment",
     icon: "🧹",
     categories: ["Cleaning"],
-    contact: "cleaning@university.edu",
+    contact: "cleaning@bubt.edu.bd",
     description: "Cleanliness, waste collection, washrooms, and campus environment."
   },
   {
     name: "Campus Security",
     icon: "🛡",
     categories: ["Security"],
-    contact: "security@university.edu",
+    contact: "security@bubt.edu.bd",
     description: "Safety concerns, access control, and security-related incidents."
   },
   {
     name: "Laboratory Support",
     icon: "🔬",
     categories: ["Laboratory Equipment"],
-    contact: "lab@university.edu",
+    contact: "lab@bubt.edu.bd",
     description: "Lab instruments, room readiness, and technical lab support."
   },
   {
     name: "Library Services",
     icon: "📚",
     categories: ["Library Services"],
-    contact: "library@university.edu",
+    contact: "library@bubt.edu.bd",
     description: "Library spaces, reading halls, and study resources."
   },
   {
     name: "Campus Operations",
     icon: "🏢",
     categories: ["Furniture", "Classroom Equipment"],
-    contact: "operations@university.edu",
+    contact: "operations@bubt.edu.bd",
     description: "Classroom hardware, seating, and general campus operations."
   }
 ];
@@ -65,6 +66,13 @@ const categoryIcons = {
   "Laboratory Equipment": "🔬",
   "Library Services": "📚",
   "Building Maintenance": "🏗"
+};
+
+const defaultUser = {
+  role: "Student",
+  name: "Rihan Al Zahin",
+  idOrTitle: "CSE Intake 55",
+  deptOrIntake: "BUBT"
 };
 
 const defaultReports = [
@@ -142,10 +150,27 @@ function loadData(key, fallback) {
   return JSON.parse(JSON.stringify(fallback));
 }
 
+function loadUser() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(AUTH_KEY));
+    if (saved && saved.name && (saved.role === "Student" || saved.role === "BUBT Authority")) {
+      return saved;
+    }
+  } catch (e) {
+    // Ignore storage errors and fall back to default user
+  }
+  return { ...defaultUser };
+}
+
+let currentUser = loadUser();
 let reports = loadData(STORAGE_KEY, defaultReports);
 let notifications = loadData(NOTIF_KEY, []);
 let hasUnread = notifications.length > 0;
 let selectedReportId = null;
+
+function saveUser() {
+  localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
+}
 
 function saveReports() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
@@ -162,6 +187,100 @@ function escapeText(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&#39;")
     .replaceAll("'", "&#39;");
+}
+
+function getInitials(fullName) {
+  const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "FX";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function renderAuthProfile() {
+  const profileBtn = getById("authBtn");
+  const avatarEl = getById("userAvatar");
+  const nameEl = getById("userName");
+  const roleEl = getById("userRole");
+  const actionEl = getById("authActionLabel");
+
+  if (!profileBtn || !avatarEl || !nameEl || !roleEl) return;
+
+  const isAuthority = currentUser.role === "BUBT Authority";
+  avatarEl.textContent = getInitials(currentUser.name);
+  nameEl.textContent = currentUser.name;
+  roleEl.textContent = isAuthority
+    ? `BUBT Authority${currentUser.idOrTitle ? ` • ${currentUser.idOrTitle}` : ""}`
+    : `Student account${currentUser.idOrTitle ? ` • ${currentUser.idOrTitle}` : ""}`;
+
+  profileBtn.classList.toggle("authority", isAuthority);
+  if (actionEl) {
+    actionEl.textContent = "Switch";
+    actionEl.className = "auth-tag";
+  }
+}
+
+function updateLoginPlaceholders() {
+  const role = getById("loginRole").value;
+  const nameInput = getById("loginName");
+  const idInput = getById("loginId");
+  const deptInput = getById("loginDeptOrIntake");
+
+  if (role === "BUBT Authority") {
+    nameInput.placeholder = "e.g. Prof. Md. Hasan or Campus Proctor";
+    idInput.placeholder = "e.g. Proctor / Registrar / Dept. Head";
+    deptInput.placeholder = "e.g. Campus Administration / CSE";
+  } else {
+    nameInput.placeholder = "e.g. Rihan Al Zahin";
+    idInput.placeholder = "e.g. CSE Intake 55";
+    deptInput.placeholder = "e.g. BUBT CSE Intake 55";
+  }
+}
+
+function openLoginModal() {
+  getById("loginRole").value = currentUser.role;
+  getById("loginName").value = currentUser.name;
+  getById("loginId").value = currentUser.idOrTitle || "";
+  getById("loginDeptOrIntake").value = currentUser.deptOrIntake || "";
+  updateLoginPlaceholders();
+  getById("loginBackdrop").classList.remove("hidden");
+  getById("loginName").focus();
+}
+
+function closeLoginModal() {
+  getById("loginBackdrop").classList.add("hidden");
+}
+
+function handleLoginSubmit(event) {
+  event.preventDefault();
+  const role = getById("loginRole").value;
+  const name = getById("loginName").value.trim();
+  const idOrTitle = getById("loginId").value.trim();
+  const deptOrIntake = getById("loginDeptOrIntake").value.trim();
+
+  if (!name) {
+    showToast("Please enter a name to log in.", true);
+    return;
+  }
+
+  currentUser = { role, name, idOrTitle, deptOrIntake };
+  saveUser();
+  renderAuthProfile();
+  closeLoginModal();
+  addNotification("Account switched", `Logged in as ${name} (${role}).`);
+  showToast(`Signed in as ${name} (${role})`);
+}
+
+function handleLogout() {
+  currentUser = {
+    role: "Student",
+    name: "Guest User",
+    idOrTitle: "Not signed in",
+    deptOrIntake: ""
+  };
+  saveUser();
+  renderAuthProfile();
+  closeLoginModal();
+  showToast("Signed out to Guest User");
 }
 
 function findDepartmentByCategory(categoryName) {
@@ -526,6 +645,7 @@ function renderNotifications() {
 }
 
 function renderAll() {
+  renderAuthProfile();
   renderDashboard();
   renderComplaints();
   renderAnalytics();
@@ -553,7 +673,7 @@ function openDetailsModal(reportId) {
       <div class="detail-field"><small>PRIORITY</small>${makePriorityBadge(report.priority)}</div>
       <div class="detail-field"><small>LOCATION</small><b>${escapeText(report.location)}</b></div>
       <div class="detail-field"><small>ASSIGNED DEPARTMENT</small><b>${escapeText(report.department)}</b></div>
-      <div class="detail-field"><small>REPORTED BY</small><b>${report.anonymous ? "Anonymous reporter" : escapeText(report.reporter || "Student")}</b></div>
+      <div class="detail-field"><small>REPORTED BY</small><b>${report.anonymous ? "Anonymous reporter" : escapeText(report.reporter || currentUser.name || "Student")}</b></div>
       <div class="detail-field"><small>LAST UPDATED</small><b>${formatTimeAgo(report.updatedAt)}</b></div>
     </div>
     <small>DESCRIPTION</small>
@@ -617,7 +737,6 @@ async function handleReportSubmit(event) {
     return;
   }
 
-  // Fetch category_id from /api/categories so MySQL foreign key matches
   const catRes = await fetch("/api/categories");
   const catList = await catRes.json();
   const matchedCat = catList.find(c => c.category_name === categoryName);
@@ -655,7 +774,7 @@ async function handleReportSubmit(event) {
     location: location,
     description: description,
     anonymous: anonymous,
-    reporter: anonymous ? "" : "Rihan Al Zahin",
+    reporter: anonymous ? "" : currentUser.name,
     department: dept.name,
     status: result.status || "Assigned",
     createdAt: Date.now(),
@@ -764,9 +883,22 @@ getById("modalBackdrop").addEventListener("click", event => {
   }
 });
 
+getById("authBtn").addEventListener("click", openLoginModal);
+getById("closeLoginModal").addEventListener("click", closeLoginModal);
+getById("loginRole").addEventListener("change", updateLoginPlaceholders);
+getById("loginForm").addEventListener("submit", handleLoginSubmit);
+getById("logoutBtn").addEventListener("click", handleLogout);
+
+getById("loginBackdrop").addEventListener("click", event => {
+  if (event.target.id === "loginBackdrop") {
+    closeLoginModal();
+  }
+});
+
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") {
     getById("modalBackdrop").classList.add("hidden");
+    getById("loginBackdrop").classList.add("hidden");
     getById("notifications").classList.add("hidden");
   }
 });

@@ -229,13 +229,55 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   font-size: 12px;
 }
 
+button.profile {
+  width: 100%;
+  text-align: left;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+button.profile:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(163, 150, 255, 0.35);
+  transform: translateY(-1px);
+}
+
+button.profile.authority .avatar {
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  color: #92400e;
+}
+
+button.profile.authority small {
+  color: #fcd34d;
+}
+
+.auth-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #c4bcff;
+  background: rgba(108, 92, 231, 0.24);
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-weight: 600;
+}
+
 .profile > span:nth-child(2) {
   flex: 1;
+  min-width: 0;
 }
 
 .profile b {
+  display: block;
   font-weight: 700;
   color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .avatar {
@@ -249,6 +291,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 12px;
+  flex-shrink: 0;
 }
 
 .dots {
